@@ -177,15 +177,15 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
           <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col flex-grow">
             {/* Tabs List */}
             <div className="flex items-center border-b px-2 pt-1">
-              <TabsList className="bg-transparent p-0">
+              <TabsList className="bg-transparent p-0 flex-1 flex min-w-0">
                 {tabs.map(tab => (
                   <TabsTrigger 
                     key={tab.id} 
                     value={tab.id}
-                    className="relative px-4 py-2 text-sm data-[state=active]:shadow-none data-[state=active]:bg-background/50 data-[state=active]:text-foreground rounded-t-md rounded-b-none border-b-2 border-transparent data-[state=active]:border-primary"
+                    className="relative px-3 py-2 text-sm data-[state=active]:shadow-none data-[state=active]:bg-background/50 data-[state=active]:text-foreground rounded-t-md rounded-b-none border-b-2 border-transparent data-[state=active]:border-primary flex-1 min-w-[100px] max-w-[220px] transition-all duration-200"
                   >
-                    <span>{tab.title}</span>
-                    <Button variant="ghost" size="icon" className="h-5 w-5 ml-2" onClick={(e) => closeTab(e, tab.id)}>
+                    <span className="truncate">{tab.title}</span>
+                    <Button variant="ghost" size="icon" className="h-5 w-5 ml-2 flex-shrink-0" onClick={(e) => closeTab(e, tab.id)}>
                         <X className="h-3 w-3" />
                     </Button>
                   </TabsTrigger>
