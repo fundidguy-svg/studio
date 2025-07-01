@@ -173,8 +173,7 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
                   <TabsTrigger 
                     key={tab.id} 
                     value={tab.id}
-                    className="relative px-3 py-2 text-sm data-[state=active]:shadow-none data-[state=active]:bg-background/50 data-[state=active]:text-foreground rounded-t-md rounded-b-none border-b-2 border-transparent data-[state=active]:border-primary flex-shrink-0 max-w-[220px] transition-all duration-200"
-                    style={{ flexBasis: 'auto', flexGrow: 1, minWidth: 50 }}
+                    className="relative px-3 py-2 text-sm data-[state=active]:shadow-none data-[state=active]:bg-background/50 data-[state=active]:text-foreground rounded-t-md rounded-b-none border-b-2 border-transparent data-[state=active]:border-primary flex-shrink max-w-[220px] transition-all duration-200"
                   >
                     <span className="truncate">{tab.title}</span>
                     <Button variant="ghost" size="icon" className="h-5 w-5 ml-2 flex-shrink-0" onClick={(e) => closeTab(e, tab.id)}>
@@ -238,7 +237,6 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
                         key={tab.key} 
                         src={tab.url}
                         className="w-full h-full border-0"
-                        sandbox="allow-forms allow-modals allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts"
                         title={tab.title}
                        />
                     )}
