@@ -1,13 +1,14 @@
 "use client";
 
 import { useState, type Dispatch, type SetStateAction, useId, useEffect } from "react";
-import { Plus, X, Settings, Search, ChevronLeft, ChevronRight, RotateCcw, Star, ShieldCheck } from "lucide-react";
+import { Plus, X, Settings, Search, ChevronLeft, ChevronRight, RotateCcw, Star, ShieldCheck, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { SettingsPanel } from "@/components/settings-panel";
 import { cn } from "@/lib/utils";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./ui/tooltip";
 
 const NewTabPage = ({ onNavigate }: { onNavigate: (query: string) => void }) => {
   const [term, setTerm] = useState("");
@@ -47,12 +48,13 @@ const NewTabPage = ({ onNavigate }: { onNavigate: (query: string) => void }) => 
   );
 };
 
-
 type Tab = {
   id: string;
   title: string;
   url: string;
-  key: number; // for iframe reloads
+  key: number;
+  history: string[];
+  historyIndex: number;
 };
 
 type BrowserUIProps = {
@@ -67,21 +69,22 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
   const initialTabId = `${uniqueId}-tab-1`;
   
   const [tabs, setTabs] = useState<Tab[]>([
-    { id: initialTabId, title: "New Tab", url: "about:newtab", key: Date.now() },
+    { id: initialTabId, title: "New Tab", url: "about:newtab", key: Date.now(), history: [], historyIndex: -1 },
   ]);
   const [activeTab, setActiveTab] = useState<string>(initialTabId);
   const [addressBarValue, setAddressBarValue] = useState("");
   const [searchEngine, setSearchEngine] = useState<{name: string, icon: React.ReactNode, url: string}>({name: 'Brave', icon: <ShieldCheck className="h-4 w-4 text-orange-500" />, url: "https://search.brave.com/search?q="});
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
+  const currentTab = tabs.find(t => t.id === activeTab);
+
   useEffect(() => {
-    const currentTab = tabs.find(t => t.id === activeTab);
     if (currentTab && currentTab.url !== 'about:newtab') {
       setAddressBarValue(currentTab.url);
     } else {
       setAddressBarValue("");
     }
-  }, [activeTab, tabs]);
+  }, [currentTab]);
   
   const isURL = (str: string) => {
     try {
@@ -109,9 +112,21 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
         // keep query as title for search terms
     }
 
-    setTabs(prevTabs => prevTabs.map(tab => 
-      tab.id === tabId ? { ...tab, url: newUrl, title: newTitle.length > 20 ? `${newTitle.substring(0, 17)}...` : newTitle, key: Date.now() } : tab
-    ));
+    setTabs(prevTabs => prevTabs.map(tab => {
+        if (tab.id === tabId) {
+            const newHistory = tab.history.slice(0, tab.historyIndex + 1);
+            newHistory.push(newUrl);
+            return {
+                ...tab,
+                url: newUrl,
+                title: newTitle.length > 20 ? `${newTitle.substring(0, 17)}...` : newTitle,
+                key: Date.now(),
+                history: newHistory,
+                historyIndex: newHistory.length - 1,
+            };
+        }
+        return tab;
+    }));
     setActiveTab(tabId);
   };
   
@@ -121,7 +136,9 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
       id: newTabId,
       title: "New Tab",
       url: "about:newtab",
-      key: Date.now()
+      key: Date.now(),
+      history: [],
+      historyIndex: -1,
     };
     setTabs(prev => [...prev, newTab]);
     setActiveTab(newTabId);
@@ -133,7 +150,7 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
     
     if (tabs.length === 1) {
         const newTabId = `${uniqueId}-tab-${Date.now()}`;
-        setTabs([{ id: newTabId, title: "New Tab", url: "about:newtab", key: Date.now() }]);
+        setTabs([{ id: newTabId, title: "New Tab", url: "about:newtab", key: Date.now(), history: [], historyIndex: -1 }]);
         setActiveTab(newTabId);
         return;
     }
@@ -154,34 +171,70 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
         tab.id === tabId ? { ...tab, key: Date.now() } : tab
       ));
   }
+
+  const goBack = (tabId: string) => {
+    setTabs(prevTabs => prevTabs.map(tab => {
+        if (tab.id === tabId && tab.historyIndex > 0) {
+            const newIndex = tab.historyIndex - 1;
+            const newUrl = tab.history[newIndex];
+            let newTitle = newUrl;
+            try {
+                const urlObject = new URL(newUrl);
+                newTitle = urlObject.hostname;
+            } catch (_) {}
+            
+            return { ...tab, url: newUrl, title: newTitle.length > 20 ? `${newTitle.substring(0, 17)}...` : newTitle, historyIndex: newIndex, key: Date.now() };
+        }
+        return tab;
+    }));
+  };
+
+  const goForward = (tabId: string) => {
+    setTabs(prevTabs => prevTabs.map(tab => {
+        if (tab.id === tabId && tab.historyIndex < tab.history.length - 1) {
+            const newIndex = tab.historyIndex + 1;
+            const newUrl = tab.history[newIndex];
+            let newTitle = newUrl;
+            try {
+                const urlObject = new URL(newUrl);
+                newTitle = urlObject.hostname;
+            } catch (_) {}
+
+            return { ...tab, url: newUrl, title: newTitle.length > 20 ? `${newTitle.substring(0, 17)}...` : newTitle, historyIndex: newIndex, key: Date.now() };
+        }
+        return tab;
+    }));
+  };
+
+  const canGoBack = currentTab ? currentTab.historyIndex > 0 : false;
+  const canGoForward = currentTab ? currentTab.historyIndex < currentTab.history.length - 1 : false;
+  const canReload = currentTab ? currentTab.url !== 'about:newtab' : false;
   
   const cardColor = theme === 'dark' ? '220 26% 16%' : '0 0% 100%';
   const bgStyle = { backgroundColor: `hsl(${cardColor} / ${opacity / 100})` };
 
   return (
-    <>
+    <TooltipProvider>
       <div className="w-full h-full flex flex-col transition-all duration-300 ease-in-out">
         <div 
             className="flex-grow flex flex-col overflow-hidden backdrop-blur-md rounded-lg border"
             style={bgStyle}
         >
           <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col flex-grow">
-            {/* Tabs List */}
             <div className="flex items-center border-b px-2 pt-1">
               <TabsList className="bg-transparent p-0 min-w-0">
-                <div className="flex-1 flex overflow-x-auto">
+                <div className="flex-1 flex overflow-x-auto no-scrollbar">
                     {tabs.map(tab => (
                       <TabsTrigger 
                         key={tab.id} 
                         value={tab.id}
                         className={cn(
-                          "relative px-3 py-2 text-sm data-[state=active]:shadow-none data-[state=active]:bg-background/50 data-[state=active]:text-foreground rounded-t-md rounded-b-none border-b-2 border-transparent data-[state=active]:border-primary flex-shrink-0 transition-all duration-200",
-                          "max-w-[220px]"
+                          "relative px-3 py-2 text-sm data-[state=active]:shadow-none data-[state=active]:bg-background/50 data-[state=active]:text-foreground rounded-t-md rounded-b-none border-b-2 border-transparent data-[state=active]:border-primary flex items-center gap-2 transition-all duration-200",
+                          "max-w-[220px] flex-shrink"
                         )}
-                        style={{flexShrink: 1, minWidth: 40}}
                       >
                         <span className="truncate">{tab.title}</span>
-                        <Button variant="ghost" size="icon" className="h-5 w-5 ml-2 flex-shrink-0" onClick={(e) => closeTab(e, tab.id)}>
+                        <Button variant="ghost" size="icon" className="h-5 w-5 ml-1 flex-shrink-0" onClick={(e) => closeTab(e, tab.id)}>
                             <X className="h-3 w-3" />
                         </Button>
                       </TabsTrigger>
@@ -192,16 +245,32 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
                 <Plus className="h-4 w-4" />
               </Button>
               <div className="flex-grow" />
-              <Button variant="ghost" size="icon" className="h-7 w-7 flex-shrink-0" onClick={() => setIsSettingsOpen(true)}>
-                <Settings className="h-4 w-4" />
-              </Button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-7 w-7 flex-shrink-0" disabled>
+                        <Download className="h-4 w-4" />
+                    </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                    <p>Downloads (not available)</p>
+                </TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-7 w-7 flex-shrink-0" onClick={() => setIsSettingsOpen(true)}>
+                        <Settings className="h-4 w-4" />
+                    </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                    <p>Settings</p>
+                </TooltipContent>
+              </Tooltip>
             </div>
             
-            {/* Address bar */}
             <div className="flex items-center gap-2 p-2 border-b bg-background/20">
-              <Button variant="ghost" size="icon" disabled><ChevronLeft className="h-4 w-4"/></Button>
-              <Button variant="ghost" size="icon" disabled><ChevronRight className="h-4 w-4"/></Button>
-              <Button variant="ghost" size="icon" onClick={() => reloadTab(activeTab)}><RotateCcw className="h-4 w-4"/></Button>
+              <Button variant="ghost" size="icon" onClick={() => goBack(activeTab)} disabled={!canGoBack}><ChevronLeft className="h-4 w-4"/></Button>
+              <Button variant="ghost" size="icon" onClick={() => goForward(activeTab)} disabled={!canGoForward}><ChevronRight className="h-4 w-4"/></Button>
+              <Button variant="ghost" size="icon" onClick={() => reloadTab(activeTab)} disabled={!canReload}><RotateCcw className="h-4 w-4"/></Button>
               <div className="relative flex-grow">
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -224,7 +293,7 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
                     value={addressBarValue}
                     onChange={(e) => setAddressBarValue(e.target.value)}
                     onKeyDown={(e) => {
-                        if (e.key === 'Enter' && e.currentTarget.value.trim()) {
+                        if (e.key === 'Enter' && e.currentTarget.value.trim() && activeTab) {
                             navigateTo(activeTab, e.currentTarget.value)
                         }
                     }} 
@@ -232,7 +301,6 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
               </div>
             </div>
 
-            {/* Content */}
             <main className="flex-grow bg-background overflow-y-auto">
                 {tabs.map(tab => (
                   <TabsContent key={tab.id} value={tab.id} className="w-full h-full m-0">
@@ -244,6 +312,7 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
                         src={tab.url}
                         className="w-full h-full border-0"
                         title={tab.title}
+                        // sandbox="allow-scripts allow-same-origin allow-forms allow-popups" // sandbox removed to improve compatibility
                        />
                     )}
                   </TabsContent>
@@ -260,6 +329,6 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
         opacity={opacity}
         setOpacity={setOpacity}
       />
-    </>
+    </TooltipProvider>
   );
 }
