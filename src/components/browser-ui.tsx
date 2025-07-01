@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type Dispatch, type SetStateAction, useId, useEffect } from "react";
-import { Plus, X, Settings, Search, ChevronLeft, ChevronRight, RotateCcw, Download, Github, Twitter, MessageSquare, Shield, LifeBuoy, Duck } from "lucide-react";
+import { Plus, X, Settings, Search, ChevronLeft, ChevronRight, RotateCcw, Download, Github, Twitter, MessageSquare, Shield, LifeBuoy, Bird } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -64,7 +64,7 @@ export type SearchEngine = {
 
 const searchEngines: SearchEngine[] = [
     { name: 'Bing', icon: <Search className="h-4 w-4" />, url: "https://www.bing.com/search?q=" },
-    { name: 'DuckDuckGo', icon: <Duck className="h-4 w-4" />, url: "https://duckduckgo.com/?q=" },
+    { name: 'DuckDuckGo', icon: <Bird className="h-4 w-4" />, url: "https://duckduckgo.com/?q=" },
     { name: 'Startpage', icon: <LifeBuoy className="h-4 w-4" />, url: "https://www.startpage.com/do/dsearch?query=" },
     { name: 'Brave', icon: <Shield className="h-4 w-4" />, url: "https://search.brave.com/search?q=" },
 ];
