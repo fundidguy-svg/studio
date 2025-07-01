@@ -244,7 +244,6 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
                         src={tab.url}
                         className="w-full h-full border-0"
                         title={tab.title}
-                        sandbox="allow-forms allow-modals allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts"
                         referrerPolicy="no-referrer"
                        />
                     )}
