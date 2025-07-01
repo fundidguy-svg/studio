@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type Dispatch, type SetStateAction, useId, useEffect } from "react";
-import { Plus, X, Settings, Search, ChevronLeft, ChevronRight, RotateCcw, Download, Library, Code } from "lucide-react";
+import { Plus, X, Settings, Search, ChevronLeft, ChevronRight, RotateCcw, Download, Github, Twitter, MessageSquare, Shield, LifeBuoy, Duck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -33,9 +33,9 @@ const NewTabPage = ({ onNavigate }: { onNavigate: (query: string) => void }) => 
       </form>
       <div className="mt-8 grid grid-cols-3 gap-4">
         {[
-          { name: "Bing", query: "https://www.bing.com", icon: <Search className="w-6 h-6" /> },
-          { name: "Wikipedia", query: "https://www.wikipedia.org", icon: <Library className="w-6 h-6" /> },
-          { name: "W3Schools", query: "https://www.w3schools.com", icon: <Code className="w-6 h-6" />},
+          { name: "GitHub", query: "https://github.com", icon: <Github className="w-6 h-6" /> },
+          { name: "X", query: "https://x.com", icon: <Twitter className="w-6 h-6" /> },
+          { name: "Reddit", query: "https://reddit.com", icon: <MessageSquare className="w-6 h-6" />},
         ].map(item => (
           <a key={item.name} href={item.query} onClick={(e) => {e.preventDefault(); onNavigate(item.query)}} className="flex flex-col items-center gap-2 p-3 rounded-lg hover:bg-primary/10 transition-colors group">
             <div className="h-12 w-12 flex items-center justify-center bg-muted rounded-full group-hover:bg-primary/20 text-foreground">{item.icon}</div>
@@ -56,6 +56,19 @@ type Tab = {
   historyIndex: number;
 };
 
+export type SearchEngine = {
+  name: string;
+  icon: React.ReactNode;
+  url: string;
+};
+
+const searchEngines: SearchEngine[] = [
+    { name: 'Bing', icon: <Search className="h-4 w-4" />, url: "https://www.bing.com/search?q=" },
+    { name: 'DuckDuckGo', icon: <Duck className="h-4 w-4" />, url: "https://duckduckgo.com/?q=" },
+    { name: 'Startpage', icon: <LifeBuoy className="h-4 w-4" />, url: "https://www.startpage.com/do/dsearch?query=" },
+    { name: 'Brave', icon: <Shield className="h-4 w-4" />, url: "https://search.brave.com/search?q=" },
+];
+
 type BrowserUIProps = {
   theme: string;
   setTheme: Dispatch<SetStateAction<string>>;
@@ -68,20 +81,19 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
   const initialTabId = `${uniqueId}-tab-1`;
   
   const [tabs, setTabs] = useState<Tab[]>([
-    { id: initialTabId, title: "New Tab", url: "about:newtab", key: Date.now(), history: [], historyIndex: -1 },
+    { id: initialTabId, title: "New Tab", url: "about:newtab", key: Date.now(), history: ["about:newtab"], historyIndex: 0 },
   ]);
   const [activeTab, setActiveTab] = useState<string>(initialTabId);
   const [addressBarValue, setAddressBarValue] = useState("");
-  const [searchEngine, setSearchEngine] = useState<{name: string, icon: React.ReactNode, url: string}>({name: 'Bing', icon: <Search className="h-4 w-4" />, url: "https://www.bing.com/search?q="});
+  const [searchEngine, setSearchEngine] = useState<SearchEngine>(searchEngines[0]);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   const currentTab = tabs.find(t => t.id === activeTab);
 
   useEffect(() => {
-    if (currentTab && currentTab.url !== 'about:newtab') {
-      setAddressBarValue(currentTab.url);
-    } else {
-      setAddressBarValue("");
+    if (currentTab) {
+      const currentUrl = currentTab.history[currentTab.historyIndex];
+      setAddressBarValue(currentUrl === 'about:newtab' ? '' : currentUrl);
     }
   }, [currentTab]);
   
@@ -136,8 +148,8 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
       title: "New Tab",
       url: "about:newtab",
       key: Date.now(),
-      history: [],
-      historyIndex: -1,
+      history: ["about:newtab"],
+      historyIndex: 0,
     };
     setTabs(prev => [...prev, newTab]);
     setActiveTab(newTabId);
@@ -149,7 +161,7 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
     
     if (tabs.length === 1) {
         const newTabId = `${uniqueId}-tab-${Date.now()}`;
-        setTabs([{ id: newTabId, title: "New Tab", url: "about:newtab", key: Date.now(), history: [], historyIndex: -1 }]);
+        setTabs([{ id: newTabId, title: "New Tab", url: "about:newtab", key: Date.now(), history: ["about:newtab"], historyIndex: 0 }]);
         setActiveTab(newTabId);
         return;
     }
@@ -177,10 +189,14 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
             const newIndex = tab.historyIndex - 1;
             const newUrl = tab.history[newIndex];
             let newTitle = newUrl;
-            try {
-                const urlObject = new URL(newUrl);
-                newTitle = urlObject.hostname;
-            } catch (_) {}
+            if (newUrl === 'about:newtab') {
+              newTitle = 'New Tab';
+            } else {
+              try {
+                  const urlObject = new URL(newUrl);
+                  newTitle = urlObject.hostname;
+              } catch (_) {}
+            }
             
             return { ...tab, url: newUrl, title: newTitle.length > 20 ? `${newTitle.substring(0, 17)}...` : newTitle, historyIndex: newIndex, key: Date.now() };
         }
@@ -220,7 +236,7 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
             style={bgStyle}
         >
           <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col flex-grow">
-            <div className="flex items-center border-b px-2 pt-1">
+            <div className="flex items-center border-b pl-2 pt-1">
               <TabsList className="bg-transparent p-0 min-w-0">
                 <div className="flex overflow-x-auto no-scrollbar">
                     {tabs.map(tab => (
@@ -268,15 +284,15 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
             </div>
             
             <div className="flex items-center gap-2 p-2 border-b bg-background/20">
-              <Button variant="ghost" size="icon" onClick={() => goBack(activeTab)} disabled={!canGoBack}><ChevronLeft className="h-4 w-4"/></Button>
-              <Button variant="ghost" size="icon" onClick={() => goForward(activeTab)} disabled={!canGoForward}><ChevronRight className="h-4 w-4"/></Button>
-              <Button variant="ghost" size="icon" onClick={() => reloadTab(activeTab)} disabled={!canReload}><RotateCcw className="h-4 w-4"/></Button>
+              <Button variant="ghost" size="icon" onClick={() => activeTab && goBack(activeTab)} disabled={!canGoBack}><ChevronLeft className="h-4 w-4"/></Button>
+              <Button variant="ghost" size="icon" onClick={() => activeTab && goForward(activeTab)} disabled={!canGoForward}><ChevronRight className="h-4 w-4"/></Button>
+              <Button variant="ghost" size="icon" onClick={() => activeTab && reloadTab(activeTab)} disabled={!canReload}><RotateCcw className="h-4 w-4"/></Button>
               <div className="relative flex-grow">
                  <div className="absolute left-1 top-1/2 -translate-y-1/2 h-8 w-8 flex items-center justify-center">
-                    <Search className="h-4 w-4 text-muted-foreground" />
+                    {searchEngine.icon}
                 </div>
                 <Input 
-                    placeholder="Search or type a URL"
+                    placeholder={`Search with ${searchEngine.name} or type a URL`}
                     className="h-10 pl-11 pr-4"
                     value={addressBarValue}
                     onChange={(e) => setAddressBarValue(e.target.value)}
@@ -284,7 +300,8 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
                         if (e.key === 'Enter' && e.currentTarget.value.trim() && activeTab) {
                             navigateTo(activeTab, e.currentTarget.value)
                         }
-                    }} 
+                    }}
+                    onFocus={(e) => e.target.select()}
                 />
               </div>
             </div>
@@ -315,6 +332,9 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
         setTheme={setTheme}
         opacity={opacity}
         setOpacity={setOpacity}
+        searchEngines={searchEngines}
+        searchEngine={searchEngine}
+        setSearchEngine={setSearchEngine}
       />
     </TooltipProvider>
   );

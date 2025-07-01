@@ -6,6 +6,8 @@ import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
 import { Moon, Sun } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import type { SearchEngine } from "./browser-ui";
 
 type SettingsPanelProps = {
   isOpen: boolean;
@@ -14,9 +16,22 @@ type SettingsPanelProps = {
   setTheme: Dispatch<SetStateAction<string>>;
   opacity: number;
   setOpacity: Dispatch<SetStateAction<number>>;
+  searchEngines: SearchEngine[];
+  searchEngine: SearchEngine;
+  setSearchEngine: Dispatch<SetStateAction<SearchEngine>>;
 };
 
-export function SettingsPanel({ isOpen, onOpenChange, theme, setTheme, opacity, setOpacity }: SettingsPanelProps) {
+export function SettingsPanel({ 
+  isOpen, 
+  onOpenChange, 
+  theme, 
+  setTheme, 
+  opacity, 
+  setOpacity,
+  searchEngines,
+  searchEngine,
+  setSearchEngine,
+}: SettingsPanelProps) {
   return (
     <Sheet open={isOpen} onOpenChange={onOpenChange}>
       <SheetContent>
@@ -62,6 +77,37 @@ export function SettingsPanel({ isOpen, onOpenChange, theme, setTheme, opacity, 
                 />
                 <span className="text-sm font-mono text-muted-foreground w-10 text-center">{opacity}%</span>
             </div>
+          </div>
+          <div className="space-y-4 p-2 rounded-lg hover:bg-muted">
+            <Label htmlFor="search-engine-select" className="flex flex-col space-y-1">
+              <span>Search Engine</span>
+              <span className="font-normal leading-snug text-muted-foreground">
+                Choose your default search engine.
+              </span>
+            </Label>
+            <Select
+              value={searchEngine.name}
+              onValueChange={(value) => {
+                const selected = searchEngines.find(engine => engine.name === value);
+                if (selected) {
+                  setSearchEngine(selected);
+                }
+              }}
+            >
+              <SelectTrigger id="search-engine-select">
+                <SelectValue placeholder="Select a search engine" />
+              </SelectTrigger>
+              <SelectContent>
+                {searchEngines.map(engine => (
+                  <SelectItem key={engine.name} value={engine.name}>
+                    <div className="flex items-center gap-2">
+                      {engine.icon}
+                      <span>{engine.name}</span>
+                    </div>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
       </SheetContent>
