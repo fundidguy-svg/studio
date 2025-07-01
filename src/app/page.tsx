@@ -7,7 +7,7 @@ import BrowserUI from "@/components/browser-ui";
 export default function Home() {
   const [loading, setLoading] = useState(true);
   const [theme, setTheme] = useState("dark");
-  const [opacity, setOpacity] = useState(90);
+  const [opacity, setOpacity] = useState(100);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -26,7 +26,7 @@ export default function Home() {
       {loading ? (
         <SplashScreen />
       ) : (
-        <div className="h-full w-full p-0 sm:p-4 md:p-8 flex items-center justify-center animate-in fade-in duration-500">
+        <div className="h-full w-full animate-in fade-in duration-500">
             <BrowserUI
               theme={theme}
               setTheme={setTheme}
