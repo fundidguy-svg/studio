@@ -1,13 +1,16 @@
 "use client";
 
 import { useState, type Dispatch, type SetStateAction, useId, useEffect } from "react";
-import { Plus, X, Settings, Search, ChevronLeft, ChevronRight, RotateCcw, Download, Github, Twitter, MessageSquare, Shield, LifeBuoy, Bird } from "lucide-react";
+import { Plus, X, Settings, Search, ChevronLeft, ChevronRight, RotateCcw, Download, Github, Twitter, MessageSquare, Shield, LifeBuoy, Bird, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SettingsPanel } from "@/components/settings-panel";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./ui/tooltip";
+import { summarizeUrl } from "@/ai/flows/summarize-url-flow";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "./ui/sheet";
+import { Skeleton } from "./ui/skeleton";
 
 const NewTabPage = ({ onNavigate }: { onNavigate: (query: string) => void }) => {
   const [term, setTerm] = useState("");
@@ -87,6 +90,10 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
   const [addressBarValue, setAddressBarValue] = useState("");
   const [searchEngine, setSearchEngine] = useState<SearchEngine>(searchEngines[0]);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isSummaryOpen, setIsSummaryOpen] = useState(false);
+  const [summary, setSummary] = useState("");
+  const [isSummarizing, setIsSummarizing] = useState(false);
+  const [summaryUrl, setSummaryUrl] = useState("");
 
   const currentTab = tabs.find(t => t.id === activeTab);
 
@@ -187,7 +194,7 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
     setTabs(prevTabs => prevTabs.map(tab => {
         if (tab.id === tabId && tab.historyIndex > 0) {
             const newIndex = tab.historyIndex - 1;
-            return { ...tab, historyIndex: newIndex, key: Date.now() };
+            return { ...tab, url: tab.history[newIndex], key: Date.now(), historyIndex: newIndex };
         }
         return tab;
     }));
@@ -197,10 +204,30 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
     setTabs(prevTabs => prevTabs.map(tab => {
         if (tab.id === tabId && tab.historyIndex < tab.history.length - 1) {
             const newIndex = tab.historyIndex + 1;
-            return { ...tab, historyIndex: newIndex, key: Date.now() };
+            return { ...tab, url: tab.history[newIndex], key: Date.now(), historyIndex: newIndex };
         }
         return tab;
     }));
+  };
+
+  const handleSummarize = async () => {
+    if (!currentTab || currentTab.history[currentTab.historyIndex] === 'about:newtab') return;
+
+    const url = currentTab.history[currentTab.historyIndex];
+    setSummaryUrl(url);
+    setIsSummaryOpen(true);
+    setIsSummarizing(true);
+    setSummary("");
+
+    try {
+        const result = await summarizeUrl({ url });
+        setSummary(result.summary);
+    } catch (error) {
+        console.error(error);
+        setSummary("Sorry, an error occurred while generating the summary.");
+    } finally {
+        setIsSummarizing(false);
+    }
   };
 
   const canGoBack = currentTab ? currentTab.historyIndex > 0 : false;
@@ -212,9 +239,8 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
   
   const maxTabWidth = 220;
   const minTabWidth = 80;
-  const tabContainerWidth = 1000; // Approximate width, should be measured in a real scenario
+  const tabContainerWidth = 1000;
   const tabWidth = Math.max(minTabWidth, Math.min(maxTabWidth, (tabContainerWidth - 80) / tabs.length));
-
 
   return (
     <TooltipProvider>
@@ -235,7 +261,7 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
                           "relative px-3 py-2 text-sm data-[state=active]:shadow-none data-[state=active]:bg-background/50 data-[state=active]:text-foreground rounded-t-md rounded-b-none border-b-2 border-transparent data-[state=active]:border-primary flex items-center gap-2 transition-all duration-200",
                           "flex-shrink-0"
                         )}
-                        style={{ maxWidth: `${maxTabWidth}px`, flexBasis: `${tabWidth}px`, flexGrow: 1 }}
+                        style={{ maxWidth: `${maxTabWidth}px`, flexBasis: `${tabWidth}px` }}
                       >
                         <span className="truncate">{tabs.find(t => t.id === tab.id)?.history[tabs.find(t => t.id === tab.id)?.historyIndex ?? 0] === 'about:newtab' ? 'New Tab' : new URL(tabs.find(t => t.id === tab.id)?.history[tabs.find(t => t.id === tab.id)?.historyIndex ?? 0] ?? 'https://a').hostname}</span>
                         <Button variant="ghost" size="icon" className="h-5 w-5 ml-auto flex-shrink-0" onClick={(e) => closeTab(e, tab.id)}>
@@ -292,6 +318,16 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
                     onFocus={(e) => e.target.select()}
                 />
               </div>
+               <Tooltip>
+                <TooltipTrigger asChild>
+                    <Button variant="ghost" size="icon" onClick={handleSummarize} disabled={!currentTab || currentTab.history[currentTab.historyIndex] === 'about:newtab'}>
+                        <Sparkles className="h-4 w-4" />
+                    </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                    <p>Summarize with AI</p>
+                </TooltipContent>
+              </Tooltip>
             </div>
 
             <main className="flex-grow bg-background overflow-y-auto">
@@ -326,6 +362,29 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
         searchEngine={searchEngine}
         setSearchEngine={setSearchEngine}
       />
+      <Sheet open={isSummaryOpen} onOpenChange={setIsSummaryOpen}>
+        <SheetContent>
+            <SheetHeader>
+            <SheetTitle>AI Summary</SheetTitle>
+            <SheetDescription className="truncate">
+                Summary of: {summaryUrl}
+            </SheetDescription>
+            </SheetHeader>
+            <div className="py-4 space-y-4">
+            {isSummarizing ? (
+                <div className="space-y-2 pt-4">
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-[200px]" />
+                    <Skeleton className="h-4 w-full pt-4" />
+                    <Skeleton className="h-4 w-[220px]" />
+                </div>
+            ) : (
+                <p className="text-sm text-muted-foreground whitespace-pre-wrap">{summary}</p>
+            )}
+            </div>
+        </SheetContent>
+      </Sheet>
     </TooltipProvider>
   );
 }
