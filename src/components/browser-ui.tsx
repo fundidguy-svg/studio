@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type Dispatch, type SetStateAction, useId, useEffect } from "react";
-import { Plus, X, Settings, Search, ChevronLeft, ChevronRight, RotateCcw, Star, ShieldCheck, BookText, Code } from "lucide-react";
+import { Plus, X, Settings, Search, ChevronLeft, ChevronRight, RotateCcw, Star, ShieldCheck, BookText, Code, Archive, Box } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -34,8 +34,8 @@ const NewTabPage = ({ onNavigate }: { onNavigate: (query: string) => void }) => 
       <div className="mt-8 grid grid-cols-3 gap-4">
         {[
           { name: "Wikipedia", query: "https://wikipedia.org", icon: <BookText className="w-6 h-6" /> },
-          { name: "DuckDuckGo", query: "https://duckduckgo.com", icon: <Search className="w-6 h-6" /> },
-          { name: "W3Schools", query: "https://www.w3schools.com", icon: <Code className="w-6 h-6" />},
+          { name: "The Archive", query: "https://archive.org", icon: <Archive className="w-6 h-6" /> },
+          { name: "Three.js", query: "https://threejs.org", icon: <Box className="w-6 h-6" />},
         ].map(item => (
           <a key={item.name} href={item.query} onClick={(e) => {e.preventDefault(); onNavigate(item.query)}} className="flex flex-col items-center gap-2 p-3 rounded-lg hover:bg-primary/10 transition-colors group">
             <div className="h-12 w-12 flex items-center justify-center bg-muted rounded-full group-hover:bg-primary/20 text-foreground">{item.icon}</div>
@@ -168,19 +168,25 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
           <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col flex-grow">
             {/* Tabs List */}
             <div className="flex items-center border-b px-2 pt-1">
-              <TabsList className="bg-transparent p-0 flex-nowrap min-w-0">
-                {tabs.map(tab => (
-                  <TabsTrigger 
-                    key={tab.id} 
-                    value={tab.id}
-                    className="relative px-3 py-2 text-sm data-[state=active]:shadow-none data-[state=active]:bg-background/50 data-[state=active]:text-foreground rounded-t-md rounded-b-none border-b-2 border-transparent data-[state=active]:border-primary flex-shrink max-w-[220px] transition-all duration-200"
-                  >
-                    <span className="truncate">{tab.title}</span>
-                    <Button variant="ghost" size="icon" className="h-5 w-5 ml-2 flex-shrink-0" onClick={(e) => closeTab(e, tab.id)}>
-                        <X className="h-3 w-3" />
-                    </Button>
-                  </TabsTrigger>
-                ))}
+              <TabsList className="bg-transparent p-0 min-w-0">
+                <div className="flex-1 flex overflow-x-auto">
+                    {tabs.map(tab => (
+                      <TabsTrigger 
+                        key={tab.id} 
+                        value={tab.id}
+                        className={cn(
+                          "relative px-3 py-2 text-sm data-[state=active]:shadow-none data-[state=active]:bg-background/50 data-[state=active]:text-foreground rounded-t-md rounded-b-none border-b-2 border-transparent data-[state=active]:border-primary flex-shrink-0 transition-all duration-200",
+                          "max-w-[220px]"
+                        )}
+                        style={{flexShrink: 1, minWidth: 40}}
+                      >
+                        <span className="truncate">{tab.title}</span>
+                        <Button variant="ghost" size="icon" className="h-5 w-5 ml-2 flex-shrink-0" onClick={(e) => closeTab(e, tab.id)}>
+                            <X className="h-3 w-3" />
+                        </Button>
+                      </TabsTrigger>
+                    ))}
+                </div>
               </TabsList>
               <Button variant="ghost" size="icon" className="h-7 w-7 ml-1 flex-shrink-0" onClick={addTab}>
                 <Plus className="h-4 w-4" />
@@ -238,6 +244,8 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
                         src={tab.url}
                         className="w-full h-full border-0"
                         title={tab.title}
+                        sandbox="allow-forms allow-modals allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts"
+                        referrerPolicy="no-referrer"
                        />
                     )}
                   </TabsContent>
