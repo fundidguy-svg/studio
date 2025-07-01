@@ -1,11 +1,10 @@
 "use client";
 
 import { useState, type Dispatch, type SetStateAction, useId, useEffect } from "react";
-import { Plus, X, Settings, Search, ChevronLeft, ChevronRight, RotateCcw, Star, ShieldCheck, Download } from "lucide-react";
+import { Plus, X, Settings, Search, ChevronLeft, ChevronRight, RotateCcw, Download, Library, Code } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { SettingsPanel } from "@/components/settings-panel";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./ui/tooltip";
@@ -34,9 +33,9 @@ const NewTabPage = ({ onNavigate }: { onNavigate: (query: string) => void }) => 
       </form>
       <div className="mt-8 grid grid-cols-3 gap-4">
         {[
-          { name: "Brave", query: "https://search.brave.com", icon: <ShieldCheck className="w-6 h-6" /> },
-          { name: "Startpage", query: "https://startpage.com", icon: <Star className="w-6 h-6" /> },
-          { name: "Google", query: "https://google.com", icon: <Search className="w-6 h-6" />},
+          { name: "Bing", query: "https://www.bing.com", icon: <Search className="w-6 h-6" /> },
+          { name: "Wikipedia", query: "https://www.wikipedia.org", icon: <Library className="w-6 h-6" /> },
+          { name: "W3Schools", query: "https://www.w3schools.com", icon: <Code className="w-6 h-6" />},
         ].map(item => (
           <a key={item.name} href={item.query} onClick={(e) => {e.preventDefault(); onNavigate(item.query)}} className="flex flex-col items-center gap-2 p-3 rounded-lg hover:bg-primary/10 transition-colors group">
             <div className="h-12 w-12 flex items-center justify-center bg-muted rounded-full group-hover:bg-primary/20 text-foreground">{item.icon}</div>
@@ -73,7 +72,7 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
   ]);
   const [activeTab, setActiveTab] = useState<string>(initialTabId);
   const [addressBarValue, setAddressBarValue] = useState("");
-  const [searchEngine, setSearchEngine] = useState<{name: string, icon: React.ReactNode, url: string}>({name: 'Brave', icon: <ShieldCheck className="h-4 w-4 text-orange-500" />, url: "https://search.brave.com/search?q="});
+  const [searchEngine, setSearchEngine] = useState<{name: string, icon: React.ReactNode, url: string}>({name: 'Bing', icon: <Search className="h-4 w-4" />, url: "https://www.bing.com/search?q="});
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   const currentTab = tabs.find(t => t.id === activeTab);
@@ -223,15 +222,16 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
           <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col flex-grow">
             <div className="flex items-center border-b px-2 pt-1">
               <TabsList className="bg-transparent p-0 min-w-0">
-                <div className="flex-1 flex overflow-x-auto no-scrollbar">
+                <div className="flex overflow-x-auto no-scrollbar">
                     {tabs.map(tab => (
                       <TabsTrigger 
                         key={tab.id} 
                         value={tab.id}
                         className={cn(
                           "relative px-3 py-2 text-sm data-[state=active]:shadow-none data-[state=active]:bg-background/50 data-[state=active]:text-foreground rounded-t-md rounded-b-none border-b-2 border-transparent data-[state=active]:border-primary flex items-center gap-2 transition-all duration-200",
-                          "max-w-[220px] flex-shrink"
+                          "max-w-[220px] flex-shrink-0"
                         )}
+                        style={{ flexBasis: 'auto', flexGrow: 1, minWidth: 60 }}
                       >
                         <span className="truncate">{tab.title}</span>
                         <Button variant="ghost" size="icon" className="h-5 w-5 ml-1 flex-shrink-0" onClick={(e) => closeTab(e, tab.id)}>
@@ -272,21 +272,9 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
               <Button variant="ghost" size="icon" onClick={() => goForward(activeTab)} disabled={!canGoForward}><ChevronRight className="h-4 w-4"/></Button>
               <Button variant="ghost" size="icon" onClick={() => reloadTab(activeTab)} disabled={!canReload}><RotateCcw className="h-4 w-4"/></Button>
               <div className="relative flex-grow">
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="absolute left-1 top-1/2 -translate-y-1/2 h-8 w-8">
-                            {searchEngine.icon}
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent>
-                        <DropdownMenuItem onClick={() => setSearchEngine({name: 'Brave', icon: <ShieldCheck className="h-4 w-4 text-orange-500" />, url: "https://search.brave.com/search?q="})}>
-                            <ShieldCheck className="h-4 w-4 mr-2 text-orange-500" /> Brave
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => setSearchEngine({name: 'Startpage', icon: <Star className="h-4 w-4 text-blue-500" />, url: "https://www.startpage.com/search?q="})}>
-                            <Star className="h-4 w-4 mr-2 text-blue-500" /> Startpage
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
+                 <div className="absolute left-1 top-1/2 -translate-y-1/2 h-8 w-8 flex items-center justify-center">
+                    <Search className="h-4 w-4 text-muted-foreground" />
+                </div>
                 <Input 
                     placeholder="Search or type a URL"
                     className="h-10 pl-11 pr-4"
@@ -312,7 +300,6 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
                         src={tab.url}
                         className="w-full h-full border-0"
                         title={tab.title}
-                        // sandbox="allow-scripts allow-same-origin allow-forms allow-popups" // sandbox removed to improve compatibility
                        />
                     )}
                   </TabsContent>
