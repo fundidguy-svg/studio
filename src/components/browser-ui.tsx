@@ -187,18 +187,7 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
     setTabs(prevTabs => prevTabs.map(tab => {
         if (tab.id === tabId && tab.historyIndex > 0) {
             const newIndex = tab.historyIndex - 1;
-            const newUrl = tab.history[newIndex];
-            let newTitle = newUrl;
-            if (newUrl === 'about:newtab') {
-              newTitle = 'New Tab';
-            } else {
-              try {
-                  const urlObject = new URL(newUrl);
-                  newTitle = urlObject.hostname;
-              } catch (_) {}
-            }
-            
-            return { ...tab, url: newUrl, title: newTitle.length > 20 ? `${newTitle.substring(0, 17)}...` : newTitle, historyIndex: newIndex, key: Date.now() };
+            return { ...tab, historyIndex: newIndex, key: Date.now() };
         }
         return tab;
     }));
@@ -208,14 +197,7 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
     setTabs(prevTabs => prevTabs.map(tab => {
         if (tab.id === tabId && tab.historyIndex < tab.history.length - 1) {
             const newIndex = tab.historyIndex + 1;
-            const newUrl = tab.history[newIndex];
-            let newTitle = newUrl;
-            try {
-                const urlObject = new URL(newUrl);
-                newTitle = urlObject.hostname;
-            } catch (_) {}
-
-            return { ...tab, url: newUrl, title: newTitle.length > 20 ? `${newTitle.substring(0, 17)}...` : newTitle, historyIndex: newIndex, key: Date.now() };
+            return { ...tab, historyIndex: newIndex, key: Date.now() };
         }
         return tab;
     }));
@@ -223,10 +205,16 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
 
   const canGoBack = currentTab ? currentTab.historyIndex > 0 : false;
   const canGoForward = currentTab ? currentTab.historyIndex < currentTab.history.length - 1 : false;
-  const canReload = currentTab ? currentTab.url !== 'about:newtab' : false;
+  const canReload = currentTab ? currentTab.history[currentTab.historyIndex] !== 'about:newtab' : false;
   
   const cardColor = theme === 'dark' ? '220 26% 16%' : '0 0% 100%';
   const bgStyle = { backgroundColor: `hsl(${cardColor} / ${opacity / 100})` };
+  
+  const maxTabWidth = 220;
+  const minTabWidth = 80;
+  const tabContainerWidth = 1000; // Approximate width, should be measured in a real scenario
+  const tabWidth = Math.max(minTabWidth, Math.min(maxTabWidth, (tabContainerWidth - 80) / tabs.length));
+
 
   return (
     <TooltipProvider>
@@ -237,7 +225,7 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
         >
           <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col flex-grow">
             <div className="flex items-center border-b pl-2 pt-1">
-              <TabsList className="bg-transparent p-0 min-w-0">
+              <TabsList className="bg-transparent p-0 min-w-0 justify-start">
                 <div className="flex overflow-x-auto no-scrollbar">
                     {tabs.map(tab => (
                       <TabsTrigger 
@@ -245,12 +233,12 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
                         value={tab.id}
                         className={cn(
                           "relative px-3 py-2 text-sm data-[state=active]:shadow-none data-[state=active]:bg-background/50 data-[state=active]:text-foreground rounded-t-md rounded-b-none border-b-2 border-transparent data-[state=active]:border-primary flex items-center gap-2 transition-all duration-200",
-                          "max-w-[220px] flex-shrink-0"
+                          "flex-shrink-0"
                         )}
-                        style={{ flexBasis: 'auto', flexGrow: 1, minWidth: 60 }}
+                        style={{ maxWidth: `${maxTabWidth}px`, flexBasis: `${tabWidth}px`, flexGrow: 1 }}
                       >
-                        <span className="truncate">{tab.title}</span>
-                        <Button variant="ghost" size="icon" className="h-5 w-5 ml-1 flex-shrink-0" onClick={(e) => closeTab(e, tab.id)}>
+                        <span className="truncate">{tabs.find(t => t.id === tab.id)?.history[tabs.find(t => t.id === tab.id)?.historyIndex ?? 0] === 'about:newtab' ? 'New Tab' : new URL(tabs.find(t => t.id === tab.id)?.history[tabs.find(t => t.id === tab.id)?.historyIndex ?? 0] ?? 'https://a').hostname}</span>
+                        <Button variant="ghost" size="icon" className="h-5 w-5 ml-auto flex-shrink-0" onClick={(e) => closeTab(e, tab.id)}>
                             <X className="h-3 w-3" />
                         </Button>
                       </TabsTrigger>
@@ -309,14 +297,16 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
             <main className="flex-grow bg-background overflow-y-auto">
                 {tabs.map(tab => (
                   <TabsContent key={tab.id} value={tab.id} className="w-full h-full m-0">
-                    {tab.url === 'about:newtab' ? (
+                    {tab.history[tab.historyIndex] === 'about:newtab' ? (
                        <NewTabPage onNavigate={(query) => navigateTo(tab.id, query)} />
                     ) : (
                        <iframe 
                         key={tab.key} 
-                        src={tab.url}
+                        src={tab.history[tab.historyIndex]}
                         className="w-full h-full border-0"
                         title={tab.title}
+                        referrerPolicy="no-referrer"
+                        allow="fullscreen; payment; geolocation; microphone; camera"
                        />
                     )}
                   </TabsContent>
