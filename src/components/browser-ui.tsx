@@ -168,12 +168,12 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
           <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col flex-grow">
             {/* Tabs List */}
             <div className="flex items-center border-b px-2 pt-1">
-              <TabsList className="bg-transparent p-0 flex min-w-0">
+              <TabsList className="bg-transparent p-0 flex-nowrap overflow-x-auto min-w-0">
                 {tabs.map(tab => (
                   <TabsTrigger 
                     key={tab.id} 
                     value={tab.id}
-                    className="relative px-3 py-2 text-sm data-[state=active]:shadow-none data-[state=active]:bg-background/50 data-[state=active]:text-foreground rounded-t-md rounded-b-none border-b-2 border-transparent data-[state=active]:border-primary flex-shrink min-w-0 max-w-[220px] transition-all duration-200"
+                    className="relative px-3 py-2 text-sm data-[state=active]:shadow-none data-[state=active]:bg-background/50 data-[state=active]:text-foreground rounded-t-md rounded-b-none border-b-2 border-transparent data-[state=active]:border-primary flex-shrink-0 min-w-0 max-w-[220px] transition-all duration-200"
                   >
                     <span className="truncate">{tab.title}</span>
                     <Button variant="ghost" size="icon" className="h-5 w-5 ml-2 flex-shrink-0" onClick={(e) => closeTab(e, tab.id)}>
@@ -182,12 +182,13 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
                   </TabsTrigger>
                 ))}
               </TabsList>
-              <Button variant="ghost" size="icon" className="h-7 w-7 ml-1" onClick={addTab}>
+              <Button variant="ghost" size="icon" className="h-7 w-7 ml-1 flex-shrink-0" onClick={addTab}>
                 <Plus className="h-4 w-4" />
               </Button>
-               <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setIsSettingsOpen(true)}>
-                    <Settings className="h-4 w-4" />
-                </Button>
+              <div className="flex-grow" />
+              <Button variant="ghost" size="icon" className="h-7 w-7 flex-shrink-0" onClick={() => setIsSettingsOpen(true)}>
+                <Settings className="h-4 w-4" />
+              </Button>
             </div>
             
             {/* Address bar */}
