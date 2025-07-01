@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type Dispatch, type SetStateAction, useId, useEffect } from "react";
-import { Plus, X, Settings, Search, ChevronLeft, ChevronRight, RotateCcw, Star, ShieldCheck, BookText, Code, Archive, Box } from "lucide-react";
+import { Plus, X, Settings, Search, ChevronLeft, ChevronRight, RotateCcw, Star, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -33,9 +33,9 @@ const NewTabPage = ({ onNavigate }: { onNavigate: (query: string) => void }) => 
       </form>
       <div className="mt-8 grid grid-cols-3 gap-4">
         {[
-          { name: "Wikipedia", query: "https://wikipedia.org", icon: <BookText className="w-6 h-6" /> },
-          { name: "The Archive", query: "https://archive.org", icon: <Archive className="w-6 h-6" /> },
-          { name: "Three.js", query: "https://threejs.org", icon: <Box className="w-6 h-6" />},
+          { name: "Brave", query: "https://search.brave.com", icon: <ShieldCheck className="w-6 h-6" /> },
+          { name: "Startpage", query: "https://startpage.com", icon: <Star className="w-6 h-6" /> },
+          { name: "Google", query: "https://google.com", icon: <Search className="w-6 h-6" />},
         ].map(item => (
           <a key={item.name} href={item.query} onClick={(e) => {e.preventDefault(); onNavigate(item.query)}} className="flex flex-col items-center gap-2 p-3 rounded-lg hover:bg-primary/10 transition-colors group">
             <div className="h-12 w-12 flex items-center justify-center bg-muted rounded-full group-hover:bg-primary/20 text-foreground">{item.icon}</div>
@@ -244,7 +244,6 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
                         src={tab.url}
                         className="w-full h-full border-0"
                         title={tab.title}
-                        referrerPolicy="no-referrer"
                        />
                     )}
                   </TabsContent>
