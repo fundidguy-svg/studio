@@ -37,7 +37,7 @@ const NewTabPage = ({ onNavigate }: { onNavigate: (query: string) => void }) => 
           { name: "X", query: "https://x.com", icon: <svg role="img" viewBox="0 0 24 24" className="w-6 h-6 fill-current"><title>X</title><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg> },
           { name: "Reddit", query: "https://reddit.com", icon: <svg role="img" viewBox="0 0 24 24" className="w-6 h-6 fill-current"><title>Reddit</title><path d="M12 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0zm5.01 4.744c.688 0 1.25.561 1.25 1.249a1.25 1.25 0 0 1-2.498.056l-2.597-.547-.8 3.747c1.824.07 3.48.632 4.674 1.488.308-.309.73-.491 1.207-.491.968 0 1.754.786 1.754 1.754 0 .716-.435 1.333-1.01 1.614a3.111 3.111 0 0 1 .042.52c0 2.694-3.13 4.87-7.004 4.87-3.874 0-7.004-2.176-7.004-4.87 0-.183.015-.366.043-.534A1.748 1.748 0 0 1 4.028 12c0-.968.786-1.754 1.754-1.754.463 0 .898.196 1.207.49 1.207-.883 2.878-1.43 4.744-1.487l.885-4.182a.342.342 0 0 1 .14-.197.34.34 0 0 1 .238-.042l2.906.617a1.25 1.25 0 0 1 1.153-.536zM8.719 16.03c-.625 0-1.133.508-1.133 1.133s.508 1.133 1.133 1.133c.625 0 1.133-.508 1.133-1.133s-.508-1.133-1.133-1.133zm6.576 0c-.625 0-1.133.508-1.133 1.133s.508 1.133 1.133 1.133c.625 0 1.133-.508 1.133-1.133s-.508-1.133-1.133-1.133zM12 6.556c.625 0 1.133.508 1.133 1.133s-.508 1.133-1.133-1.133-1.133-.508-1.133-1.133.508-1.133 1.133-1.133z"/></svg>},
         ].map(item => (
-          <a key={item.name} href="#" onClick={(e) => {e.preventDefault(); onNavigate(item.query)}} className="flex flex-col items-center gap-2 p-3 rounded-lg hover:bg-primary/10 transition-colors group">
+          <a key={item.name} href={item.query} onClick={(e) => {e.preventDefault(); onNavigate(item.query)}} className="flex flex-col items-center gap-2 p-3 rounded-lg hover:bg-primary/10 transition-colors group">
             <div className="h-12 w-12 flex items-center justify-center bg-muted rounded-full group-hover:bg-primary/20">{item.icon}</div>
             <span className="text-sm font-medium">{item.name}</span>
           </a>
@@ -132,7 +132,10 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
     const tabIndex = tabs.findIndex(t => t.id === tabId);
     
     if (tabs.length === 1) {
-        addTab();
+        const newTabId = `${uniqueId}-tab-${Date.now()}`;
+        setTabs([{ id: newTabId, title: "New Tab", url: "about:newtab", key: Date.now() }]);
+        setActiveTab(newTabId);
+        return;
     }
     
     const newTabs = tabs.filter(t => t.id !== tabId);
@@ -159,21 +162,9 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
     <>
       <div className="w-full h-full flex flex-col transition-all duration-300 ease-in-out">
         <div 
-            className="flex-grow flex flex-col overflow-hidden backdrop-blur-md"
+            className="flex-grow flex flex-col overflow-hidden backdrop-blur-md rounded-lg border"
             style={bgStyle}
         >
-          {/* Title Bar */}
-          <header className="flex items-center h-10 px-4 flex-shrink-0 border-b">
-            <div className="flex-1 text-center text-sm font-medium truncate px-4">
-              {tabs.find(t => t.id === activeTab)?.title || 'Aura Browser'}
-            </div>
-            <div className="flex items-center gap-2">
-                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setIsSettingsOpen(true)}>
-                    <Settings className="h-4 w-4" />
-                </Button>
-            </div>
-          </header>
-
           <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col flex-grow">
             {/* Tabs List */}
             <div className="flex items-center border-b px-2 pt-1">
@@ -182,7 +173,7 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
                   <TabsTrigger 
                     key={tab.id} 
                     value={tab.id}
-                    className="relative px-3 py-2 text-sm data-[state=active]:shadow-none data-[state=active]:bg-background/50 data-[state=active]:text-foreground rounded-t-md rounded-b-none border-b-2 border-transparent data-[state=active]:border-primary flex-1 min-w-[100px] max-w-[220px] transition-all duration-200"
+                    className="relative px-3 py-2 text-sm data-[state=active]:shadow-none data-[state=active]:bg-background/50 data-[state=active]:text-foreground rounded-t-md rounded-b-none border-b-2 border-transparent data-[state=active]:border-primary flex-1 min-w-0 max-w-[220px] transition-all duration-200"
                   >
                     <span className="truncate">{tab.title}</span>
                     <Button variant="ghost" size="icon" className="h-5 w-5 ml-2 flex-shrink-0" onClick={(e) => closeTab(e, tab.id)}>
@@ -194,6 +185,9 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
               <Button variant="ghost" size="icon" className="h-7 w-7 ml-1" onClick={addTab}>
                 <Plus className="h-4 w-4" />
               </Button>
+               <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setIsSettingsOpen(true)}>
+                    <Settings className="h-4 w-4" />
+                </Button>
             </div>
             
             {/* Address bar */}
