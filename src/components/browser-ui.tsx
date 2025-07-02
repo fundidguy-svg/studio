@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type Dispatch, type SetStateAction, useId, useEffect } from "react";
-import { Plus, X, Settings, Search, ChevronLeft, ChevronRight, RotateCcw, Download, Github, Twitter, MessageSquare, Shield, LifeBuoy, Bird } from "lucide-react";
+import { Plus, X, Settings, Search, ChevronLeft, ChevronRight, RotateCcw, Download, Github, Twitter, MessageSquare, Shield, LifeBuoy, Bird, PlusSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -154,6 +154,38 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
     setTabs(prev => [...prev, newTab]);
     setActiveTab(newTabId);
   };
+
+  const openInNewTab = (query: string) => {
+    if (!query.trim()) return;
+
+    const newTabId = `${uniqueId}-tab-${tabs.length + Date.now()}`;
+    
+    let newUrl = "";
+    let newTitle = query;
+    if (isURL(query)) {
+      newUrl = query.startsWith('http') ? query : `https://${query}`;
+    } else {
+      newUrl = `${searchEngine.url}${encodeURIComponent(query)}`;
+    }
+    try {
+        const urlObject = new URL(newUrl);
+        newTitle = urlObject.hostname;
+    } catch (_) {
+        // keep query as title
+    }
+
+    const newTab: Tab = {
+      id: newTabId,
+      title: newTitle.length > 20 ? `${newTitle.substring(0, 17)}...` : newTitle,
+      url: newUrl,
+      key: Date.now(),
+      history: ["about:newtab", newUrl],
+      historyIndex: 1,
+    };
+
+    setTabs(prev => [...prev, newTab]);
+    setActiveTab(newTabId);
+  };
   
   const closeTab = (e: React.MouseEvent, tabId: string) => {
     e.stopPropagation();
@@ -289,6 +321,16 @@ export default function BrowserUI({ theme, setTheme, opacity, setOpacity }: Brow
                     onFocus={(e) => e.target.select()}
                 />
               </div>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                    <Button variant="ghost" size="icon" onClick={() => openInNewTab(addressBarValue)} disabled={!addressBarValue.trim()}>
+                        <PlusSquare className="h-4 w-4"/>
+                    </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                    <p>Open in new tab</p>
+                </TooltipContent>
+              </Tooltip>
             </div>
 
             <main className="flex-grow bg-background overflow-y-auto">
